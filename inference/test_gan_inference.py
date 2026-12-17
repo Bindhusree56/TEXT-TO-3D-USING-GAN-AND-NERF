@@ -13,6 +13,7 @@ if PROJECT_ROOT not in sys.path:
 VOX_RES = 48
 HIGH_RES = 64
 DATA_DIR = os.path.join(PROJECT_ROOT, "data", "processed_48")
+SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples_48")
 OUT_DIR = os.path.join(PROJECT_ROOT, "generated_models")
 CATEGORIES_PATH = os.path.join(PROJECT_ROOT, "categories.json")
 
@@ -44,21 +45,34 @@ def voxel_to_mesh(voxel, threshold=0.4):
     return mesh
 
 
+def _load_random_voxel(synset, category_name):
+    voxel_file = os.path.join(DATA_DIR, f"{synset}.npy")
+    if os.path.exists(voxel_file):
+        voxels = np.load(voxel_file, mmap_mode="r")
+        if len(voxels) == 0:
+            raise ValueError(f"No voxel samples found for category: {category_name}")
+        return np.array(voxels[np.random.randint(0, len(voxels))], dtype=np.float32)
+
+    sample_file = os.path.join(SAMPLES_DIR, f"{synset}.npz")
+    if os.path.exists(sample_file):
+        with np.load(sample_file) as data:
+            voxels = data["voxels"]
+            if len(voxels) == 0:
+                raise ValueError(f"No voxel samples found for category: {category_name}")
+            return voxels[np.random.randint(0, len(voxels))].astype(np.float32)
+
+    raise FileNotFoundError(
+        f"Voxel dataset not found: {voxel_file} (or fallback {sample_file})"
+    )
+
+
 def generate_model(category_name):
     normalized_name = category_name.strip().lower() if isinstance(category_name, str) else ""
     synset = NAME_TO_SYNSET.get(normalized_name)
     if synset is None:
         raise ValueError(f"Unknown category: {category_name}")
 
-    voxel_file = os.path.join(DATA_DIR, f"{synset}.npy")
-    if not os.path.exists(voxel_file):
-        raise FileNotFoundError(f"Voxel dataset not found: {voxel_file}")
-
-    voxels = np.load(voxel_file)
-    if len(voxels) == 0:
-        raise ValueError(f"No voxel samples found for category: {normalized_name}")
-
-    base = voxels[np.random.randint(0, len(voxels))].copy()
+    base = _load_random_voxel(synset, normalized_name)
     noise = np.random.normal(0, 0.02, base.shape)
     voxel = np.clip(base + noise, 0, 1)
 
