@@ -1,0 +1,11 @@
+# Python environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Large voxel datasets
+data/processed_48/*.npy
+
+# Generated 3D models
+generated_models/

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-to-3D Model Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="bg-grid" aria-hidden="true"></div>
+
+    <main class="workspace-shell">
+        <section class="workspace-panel" aria-labelledby="app-title">
+            <header class="status-bar">
+                <div class="status-brand">
+                    <span class="brand-mark" aria-hidden="true"></span>
+                    <span class="mono-label">3D ENGINE // V1.0</span>
+                </div>
+                <div class="status-indicator" id="system-status" aria-live="polite">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span class="mono-label" id="status-text">SYSTEM READY</span>
+                </div>
+            </header>
+
+            <div class="panel-body">
+                <div class="title-block">
+                    <h1 id="app-title">Text-to-3D Model Generator</h1>
+                    <p class="subtitle">Synthesize volumetric voxel structures into smoothed Wavefront meshes.</p>
+                </div>
+
+                <form id="generate-form" class="control-form" method="POST">
+                    <div class="field-group">
+                        <div class="field-header">
+                            <label for="category-select" class="mono-label">SELECT CATEGORY</label>
+                            <span class="mono-hint" id="category-count">{{ categories|length }} CLASSES</span>
+                        </div>
+
+                        <div class="select-wrapper">
+                            <select id="category-select" name="category" required>
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                            <span class="select-chevron" aria-hidden="true">
+                                <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3.25 5.25L7 9L10.75 5.25" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                                </svg>
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="generate-btn" class="cta-button">
+                        <span class="cta-label">Generate 3D Model</span>
+                        <span class="cta-arrow" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M2.5 7H11.5M11.5 7L7.75 3.25M11.5 7L7.75 10.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
+                            </svg>
+                        </span>
+                    </button>
+                </form>
+
+                <div class="viewport-frame" id="viewport-frame" aria-label="3D Mesh Viewport">
+                    <div class="loading-bar" id="loading-bar" aria-hidden="true">
+                        <div class="loading-bar-track"></div>
+                    </div>
+
+                    <span class="tick tick-tl" aria-hidden="true">+</span>
+                    <span class="tick tick-tr" aria-hidden="true">+</span>
+                    <span class="tick tick-bl" aria-hidden="true">+</span>
+                    <span class="tick tick-br" aria-hidden="true">+</span>
+
+                    <div class="viewport-crosshair" aria-hidden="true"></div>
+
+                    <canvas id="mesh-canvas" class="mesh-canvas" aria-hidden="true"></canvas>
+
+                    <div class="viewport-overlay" id="viewport-placeholder">
+                        <span class="mono-label viewport-code">[ + ] VIEWPORT STANDBY</span>
+                        <p class="viewport-message" id="viewport-message">Select a category to initialize mesh</p>
+                    </div>
+
+                    <div class="viewport-hud">
+                        <span class="mono-hint" id="hud-left">RES: 48³ → 64³</span>
+                        <span class="mono-hint" id="hud-right">FMT: .OBJ</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js" defer></script>
+</body>
+</html>

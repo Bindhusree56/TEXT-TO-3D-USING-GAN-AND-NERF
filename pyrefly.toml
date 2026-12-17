@@ -1,0 +1,8 @@
+project-includes = [
+    "**/*.py*",
+    "**/*.ipynb",
+]
+project-excludes = [
+    ".venv/**",
+]
+python-interpreter-path = ".venv/bin/python"

@@ -1,0 +1,7 @@
+
+Flask
+gunicorn
+numpy
+scikit-image
+trimesh
+scipy
