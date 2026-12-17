@@ -7,37 +7,56 @@ import trimesh
 from scipy.ndimage import gaussian_filter, zoom
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, PROJECT_ROOT)
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 VOX_RES = 48
 HIGH_RES = 64
-DATA_DIR = "data/processed_48"
-OUT_DIR = "generated_models"
+DATA_DIR = os.path.join(PROJECT_ROOT, "data", "processed_48")
+OUT_DIR = os.path.join(PROJECT_ROOT, "generated_models")
+CATEGORIES_PATH = os.path.join(PROJECT_ROOT, "categories.json")
 
 os.makedirs(OUT_DIR, exist_ok=True)
 
-with open("categories.json", "r") as f:
+with open(CATEGORIES_PATH, "r") as f:
     synset_to_name = json.load(f)
 
 sorted_synsets = sorted(synset_to_name.keys())
 CATEGORY_TO_ID = {synset: idx for idx, synset in enumerate(sorted_synsets)}
+NAME_TO_SYNSET = {name.strip().lower(): synset for synset, name in synset_to_name.items()}
+
 
 def voxel_to_mesh(voxel, threshold=0.4):
+    v_min = float(voxel.min())
+    v_max = float(voxel.max())
+    if v_max - v_min < 1e-6:
+        return trimesh.Trimesh()
+
+    if not (v_min < threshold < v_max):
+        threshold = v_min + 0.5 * (v_max - v_min)
+
     verts, faces, _, _ = measure.marching_cubes(voxel, threshold)
     mesh = trimesh.Trimesh(vertices=verts, faces=faces)
-    trimesh.smoothing.filter_laplacian(mesh, lamb=0.5, iterations=10)
+    if len(mesh.faces) > 0:
+        trimesh.smoothing.filter_laplacian(
+            mesh, lamb=0.5, iterations=10, volume_constraint=False
+        )
     return mesh
 
-def generate_model(category_name):
 
-    synset = None
-    for k, v in synset_to_name.items():
-        if v == category_name:
-            synset = k
-            break
+def generate_model(category_name):
+    normalized_name = category_name.strip().lower() if isinstance(category_name, str) else ""
+    synset = NAME_TO_SYNSET.get(normalized_name)
+    if synset is None:
+        raise ValueError(f"Unknown category: {category_name}")
 
     voxel_file = os.path.join(DATA_DIR, f"{synset}.npy")
+    if not os.path.exists(voxel_file):
+        raise FileNotFoundError(f"Voxel dataset not found: {voxel_file}")
+
     voxels = np.load(voxel_file)
+    if len(voxels) == 0:
+        raise ValueError(f"No voxel samples found for category: {normalized_name}")
 
     base = voxels[np.random.randint(0, len(voxels))].copy()
     noise = np.random.normal(0, 0.02, base.shape)
@@ -49,8 +68,10 @@ def generate_model(category_name):
     voxel_hr = np.clip(voxel_hr, 0, 1)
 
     mesh = voxel_to_mesh(voxel_hr)
+    if len(mesh.faces) == 0:
+        raise RuntimeError(f"Failed to extract valid mesh for category: {normalized_name}")
 
-    output_path = os.path.join(OUT_DIR, f"{category_name}_generated.obj")
+    output_path = os.path.join(OUT_DIR, f"{normalized_name}_generated.obj")
     mesh.export(output_path)
 
     return output_path

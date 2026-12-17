@@ -1,7 +1,5 @@
-
 import os
 import json
-# pyrefly: ignore[missing-import]
 from flask import Flask, render_template, request, send_file
 from inference.test_gan_inference import generate_model
 
@@ -13,19 +11,24 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 with open(os.path.join(BASE_DIR, "categories.json"), "r") as f:
     synset_to_name = json.load(f)
 
-CATEGORY_NAMES = list(synset_to_name.values())
+CATEGORY_NAMES = [name.strip().lower() for name in synset_to_name.values()]
 
 app = Flask(__name__)
+
 
 @app.route("/", methods=["GET", "POST"])
 def index():
     if request.method == "POST":
-        category = request.form.get("category")
+        raw_category = request.form.get("category")
+        category = raw_category.strip().lower() if raw_category else ""
 
         if category not in CATEGORY_NAMES:
             return "Invalid category", 400
 
-        output_path = generate_model(category)
+        try:
+            output_path = generate_model(category)
+        except Exception as exc:
+            return f"Model generation failed: {exc}", 500
 
         if not os.path.exists(output_path):
             return "Model generation failed", 500

@@ -321,13 +321,16 @@
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const category = select.value;
+        const category = select.value ? select.value.trim().toLowerCase() : "";
         if (!category) return;
+
+        // Capture form payload before setLoadingState() disables <select>
+        const payload = new URLSearchParams(new FormData(form));
+        payload.set("category", category);
 
         setLoadingState(true, category);
 
         try {
-            const payload = new URLSearchParams(new FormData(form));
             const response = await fetch(form.getAttribute("action") || window.location.pathname, {
                 method: "POST",
                 headers: {
